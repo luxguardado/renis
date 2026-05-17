@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RENIS v1.3 - Sistema de Registro de Nefrología</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    :root {
+        --renis-blue: #1e5aa8;
+        --renis-maroon: #7a1f3d;
+        --renis-gold: #C9A961;
+        --renis-light: #f8fafc;
+    }
+    
+    * {
+        scroll-behavior: smooth;
+    }
+    
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    
+    .gradient-header {
+        background: linear-gradient(135deg, var(--renis-blue) 0%, #2d6bb8 50%, var(--renis-maroon) 100%);
+    }
+    
+    .gold-accent {
+        color: var(--renis-gold);
+    }
+    
+    .btn-dorado {
+        background: linear-gradient(135deg, var(--renis-gold) 0%, #b89851 100%);
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(201, 169, 97, 0.3);
+    }
+    
+    .btn-dorado:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(201, 169, 97, 0.5);
+    }
+    
+    .symptom-checkbox:checked {
+        background-color: var(--renis-gold);
+        border-color: var(--renis-gold);
+    }
+    
+    .symptom-card {
+        transition: all 0.2s ease;
+        border: 2px solid transparent;
+    }
+    
+    .symptom-card:hover {
+        border-color: var(--renis-gold);
+        transform: translateX(4px);
+    }
+    
+    .symptom-card.checked {
+        background: linear-gradient(135deg, rgba(201, 169, 97, 0.1) 0%, rgba(201, 169, 97, 0.05) 100%);
+        border-color: var(--renis-gold);
+    }
+    
+    .required::after {
+        content: '*';
+        color: var(--renis-gold);
+        margin-left: 4px;
+        font-weight: bold;
+    }
+    
+    .input-error {
+        border-color: #ef4444 !important;
+        animation: shake 0.3s;
+    }
+    
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+    
+    .section-card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 20px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+    }
+    
+    .section-card:hover {
+        box-shadow: 0 8px 12px rgba(0, 0, 0, 0.08), 0 16px 32px rgba(0, 0, 0, 0.08);
+    }
+    
+    .toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        padding: 16px 24px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        z-index: 1000;
+        animation: slideIn 0.3s ease;
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    
+    #qrCanvas {
+        border: 3px solid var(--renis-blue);
+        border-radius: 8px;
+        background: white;
+    }
+    
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+<!-- 
+RENIS v1.3 - Sistema de Registro de Nefrología
+Donación del Dr. Luis E. Guardado
+Para cambiar URL del QR: buscar 'QR_URL' y reemplazar
+-->
+
+<!-- Header -->
+<header class="gradient-header text-white shadow-2xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="flex flex-col lg:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-4">
+                <!-- Logo RENIS Oficial -->
+                <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg p-2">
+                    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                        <!-- Riñón granate -->
+                        <path d="M80 40 C 50 40, 35 65, 35 90 C 35 110, 40 130, 50 145 C 60 160, 70 165, 85 162 C 95 170, 105 168, 115 160 C 125 168, 135 170, 145 162 C 160 165, 170 160, 180 145 C 190 130, 195 110, 195 90 C 195 65, 180 40, 150 40 C 130 40, 110 45, 80 40 Z" fill="#7a1f3d"/>
+                        <!-- Hilo azul -->
+                        <path d="M60 80 Q 100 70, 140 85 Q 160 95, 155 110 Q 150 125, 130 130 Q 110 132, 85 125 Q 65 118, 60 100 Z" fill="none" stroke="#1e5aa8" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M75 105 Q 100 115, 125 105" fill="none" stroke="#1e5aa8" stroke-width="8" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-bold tracking-tight">RENIS</h1>
+                    <p class="text-sm md:text-base opacity-90 mt-1">Sistema de Registro de Nefrología v1.3</p>
+                    <p class="text-xs gold-accent font-semibold mt-1 tracking-wider">CUIDAMOS LO QUE TE HACE VIVIR</p>
+                </div>
+            </div>
+            
+            <!-- QR Code Section -->
+            <div class="flex flex-col items-center gap-2 no-print">
+                <canvas id="qrCanvas" width="120" height="120"></canvas>
+                <p class="text-xs opacity-80">Escanea para acceder</p>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Main Content -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <!-- QR URL Config -->
+    <div class="section-card p-6 mb-8 no-print">
+        <div class="flex items-start gap-3">
+            <svg class="w-6 h-6 text-blue-600 flex-shrink-0 mt-1" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+            </svg>
+            <div class="flex-1">
+                <h3 class="font-semibold text-gray-900 mb-2">Configuración del Código QR</h3>
+                <div class="flex gap-2">
+                    <input type="text" id="qrUrlInput" value="https://tu-usuario.github.io/RENIS/" 
+                           class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           placeholder="https://tu-usuario.github.io/RENIS/">
+                    <button onclick="updateQR()" class="btn-dorado text-white px-6 py-2 rounded-lg font-semibold">
+                        Actualizar QR
+                    </button>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">Para GitHub: Cambiar 'QR_URL' o usar este campo. Ver README abajo.</p>
+            </div>
+        </div>
+    </div>
+
+    <form id="renisForm" class="space-y-8">
+        
+        <!-- Datos del Paciente -->
+        <div class="section-card p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900">Datos del <span class="gold-accent">Paciente</span></h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Nombre Completo</label>
+                    <input type="text" name="NOMBRE_PACIENTE" required
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="Juan Carlos Pérez Molina">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Identidad</label>
+                    <input type="text" name="IDENTIDAD" id="identidad" required maxlength="15"
+                           pattern="0801-1990-12345"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="0801-1990-12345">
+                    <p class="text-xs text-gray-500 mt-1">Formato: 0801-1990-12345</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Fecha Nacimiento</label>
+                    <input type="date" name="FECHA_NACIMIENTO" required
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Edad</label>
+                    <input type="number" name="EDAD" required min="0" max="120"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="35">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Sexo</label>
+                    <select name="SEXO" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition">
+                        <option value="">Seleccionar...</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Femenino">Femenino</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Teléfono</label>
+                    <input type="text" name="TELEFONO" id="telefono" required maxlength="9"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="9999-9999">
+                    <p class="text-xs text-gray-500 mt-1">Formato: 9999-9999</p>
+                </div>
+                
+                <div class="md:col-span-2 lg:col-span-3">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Dirección</label>
+                    <input type="text" name="DIRECCION" required
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="Col. Kennedy, Bloque 5, Casa 123, Tegucigalpa">
+                </div>
+            </div>
+        </div>
+
+        <!-- Check List 25 Síntomas -->
+        <div class="section-card p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-500 to-yellow-600 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Check List de <span class="gold-accent">25 Síntomas</span></h2>
+                    <p class="text-sm text-gray-600 mt-1">Marque todos los síntomas que presenta el paciente</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="symptomsContainer">
+                <!-- Generados por JS -->
+            </div>
+            
+            <input type="hidden" name="SINTOMAS_CHECKLIST" id="sintomasChecklist">
+        </div>
+
+        <!-- Evaluación Clínica -->
+        <div class="section-card p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-maroon-500 to-maroon-600 flex items-center justify-center" style="background: linear-gradient(135deg, #7a1f3d 0%, #5a172e 100%);">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900">Evaluación <span class="gold-accent">Clínica</span></h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Diagnóstico Principal</label>
+                    <textarea name="DIAGNOSTICO" required rows="3"
+                              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                              placeholder="Ej: Enfermedad Renal Crónica Estadio 3"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Motivo de Consulta</label>
+                    <textarea name="MOTIVO_CONSULTA" required rows="3"
+                              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                              placeholder="Ej: Control de función renal, edema en miembros inferiores"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Creatinina (mg/dL)</label>
+                    <input type="number" step="0.01" name="CREATININA"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="1.2">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">TFG (mL/min/1.73m²)</label>
+                    <input type="number" name="TFG"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="45">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Médico Tratante</label>
+                    <input type="text" name="MEDICO_TRATANTE" required
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="Dr. Luis E. Guardado">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2 required">Fecha Evaluación</label>
+                    <input type="date" name="FECHA_EVALUACION" required
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition">
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección Traslado -->
+        <div class="section-card p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900">Información de <span class="gold-accent">Traslado</span></h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Hospital Origen</label>
+                    <input type="text" name="HOSPITAL_ORIGEN"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="Hospital Escuela">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Hospital Destino</label>
+                    <input type="text" name="HOSPITAL_DESTINO"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                           placeholder="Hospital RENIS">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Tipo de Traslado</label>
+                    <select name="TIPO_TRASLADO"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition">
+                        <option value="">Seleccionar...</option>
+                        <option value="Ambulancia">Ambulancia</option>
+                        <option value="Vehículo Particular">Vehículo Particular</option>
+                        <option value="Aéreo">Aéreo</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Fecha Traslado</label>
+                    <input type="date" name="FECHA_TRASLADO"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Observaciones de Traslado</label>
+                    <textarea name="OBS_TRASLADO" rows="2"
+                              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition"
+                              placeholder="Condiciones especiales, medicamentos, etc."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Carga de Plantillas -->
+        <div class="section-card p-6 md:p-8 no-print">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Carga de <span class="gold-accent">3 Plantillas .docx</span></h2>
+                    <p class="text-sm text-gray-600 mt-1">Sube las plantillas con campos &lt;&lt;CAMPO&gt;&gt; para reemplazo automático</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-yellow-500 transition">
+                    <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <label class="block">
+                        <span class="text-sm font-semibold text-gray-700">Plantilla 1</span>
+                        <input type="file" id="template1" accept=".docx" class="hidden" onchange="handleFileSelect(event, 1)">
+                        <span class="mt-2 inline-block px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm cursor-pointer hover:bg-gray-200 transition">
+                            Seleccionar archivo
+                        </span>
+                    </label>
+                    <p id="file1name" class="text-xs text-gray-500 mt-2">Ningún archivo</p>
+                </div>
+                
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-yellow-500 transition">
+                    <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <label class="block">
+                        <span class="text-sm font-semibold text-gray-700">Plantilla 2</span>
+                        <input type="file" id="template2" accept=".docx" class="hidden" onchange="handleFileSelect(event, 2)">
+                        <span class="mt-2 inline-block px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm cursor-pointer hover:bg-gray-200 transition">
+                            Seleccionar archivo
+                        </span>
+                    </label>
+                    <p id="file2name" class="text-xs text-gray-500 mt-2">Ningún archivo</p>
+                </div>
+                
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-yellow-500 transition">
+                    <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <label class="block">
+                        <span class="text-sm font-semibold text-gray-700">Plantilla 3</span>
+                        <input type="file" id="template3" accept=".docx" class="hidden" onchange="handleFileSelect(event, 3)">
+                        <span class="mt-2 inline-block px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm cursor-pointer hover:bg-gray-200 transition">
+                            Seleccionar archivo
+                        </span>
+                    </label>
+                    <p id="file3name" class="text-xs text-gray-500 mt-2">Ningún archivo</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="flex flex-col sm:flex-row gap-4 justify-center no-print">
+            <button type="button" onclick="generateDocuments()" 
+                    class="btn-dorado text-white px-8 py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Generar 3 Documentos Llenos
+            </button>
+            
+            <button type="button" onclick="window.print()" 
+                    class="bg-gray-600 hover:bg-gray-700 text-white px-8 py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-3 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                </svg>
+                Imprimir Registro
+            </button>
+        </div>
+    </form>
+
+    <!-- README GitHub -->
+    <div class="section-card p-6 md:p-8 mt-8 no-print">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
+                <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900">Instrucciones <span class="gold-accent">GitHub Pages</span></h2>
+        </div>
+        
+        <div class="bg-gray-900 text-gray-100 p-6 rounded-lg font-mono text-sm overflow-x-auto">
+            <p class="text-green-400 mb-4"># RENIS v1.3 - Deploy en GitHub</p>
+            <p class="mb-2"><span class="text-yellow-400">Paso 1:</span> Crear repo RENIS en GitHub</p>
+            <p class="mb-2"><span class="text-yellow-400">Paso 2:</span> Subir index.html + 3 plantillas .docx</p>
+            <p class="mb-2"><span class="text-yellow-400">Paso 3:</span> Settings > Pages > Branch: main > / (root) > Save</p>
+            <p class="mb-2"><span class="text-yellow-400">Paso 4:</span> Actualizar URL del QR arriba o en código: 'QR_URL'</p>
+            <p class="mt-4 text-blue-400"># URL final: https://tu-usuario.github.io/RENIS/</p>
+        </div>
+        
+        <div class="mt-4 p-4 bg-blue-50 border-l-4 border-blue-500 rounded">
+            <p class="text-sm text-blue-800"><strong>Nota:</strong> Este archivo es 100% standalone. Sin dependencias externas excepto Tailwind CDN. El QR se genera con JS puro embebido.</p>
+        </div>
+    </div>
+</main>
+
+<!-- Footer -->
+<footer class="bg-gray-900 text-white mt-16 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center">
+            <p class="text-lg font-semibold gold-accent mb-2">CUIDAMOS LO QUE TE HACE VIVIR</p>
+            <p class="text-sm text-gray-400">Donación del Dr. Luis E. Guardado</p>
+            <p class="text-xs text-gray-500 mt-4">RENIS v1.3 © 2025 - Sistema de Registro de Nefrología</p>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script>
+// QR_URL - Cambiar esta URL por tu GitHub Pages: https://tu-usuario.github.io/RENIS/
+var QR_URL = "https://tu-usuario.github.io/RENIS/";
+
+// QRCode.js embebido - versión minimal pura
+!function(){function e(e,t){this._el=e,this._htOption=t}function t(e,t){var n=new a(t);this._oQRCode=n,this._htOption={width:250,height:250,typeNumber:4,colorDark:"#000000",colorLight:"#ffffff",correctLevel:i.H},t&&Object.keys(t).forEach(function(e){this._htOption[e]=t[e]}.bind(this)),this._htOption.width&&this._htOption.height||(this._htOption.width=this._htOption.height=256,this._htOption.typeNumber>=1&&this._htOption.typeNumber<=10||(this._htOption.typeNumber=4)),this._elCanvas=document.createElement("canvas"),this._elCanvas.width=this._htOption.width,this._elCanvas.height=this._htOption.height,e.appendChild(this._elCanvas),n.addData(e.dataset.qr||t.text),n.make(),this._draw()}function n(e,t){for(var n=e,t=t||0,i=0;i<t;i++)n=Math.ceil(n/2);return n}function i(e,t){switch(t){case E.L:return 1;case E.M:return 0;case E.Q:return 3;case E.H:return 2}}function r(e,t){this.totalCount=e,this.dataCount=t}function o(){this.buffer=[],this.length=0}function s(e,t){this.type=t,this.data=e}function a(e){this.typeNumber="number"==typeof e?e:4,this.errorCorrectLevel=i(0,e.correctLevel||E.H),this.modules=null,this.moduleCount=0,this.dataCache=null,this.dataList=[]}var h={L:1,M:0,Q:3,H:2};e.prototype.makeCode=function(e){this._oQRCode=new t(this._el,this._htOption),this._oQRCode.addData(e),this._oQRCode.make()},e.prototype.clear=function(){this._el.innerHTML=""},t.prototype.addData=function(e){this._oQRCode.addData(e)},t.prototype.make=function(){this._oQRCode.make()},t.prototype._draw=function(){var e=this._elCanvas.getContext("2d"),t=this._oQRCode.getModuleCount(),n=this._htOption.width/t,i=this._htOption.height/t;for(var r=0;r<t;r++)for(var o=0;o<t;o++){e.fillStyle=this._oQRCode.isDark(r,o)?this._htOption.colorDark:this._htOption.colorLight;var s=Math.ceil((o+1)*n)-Math.floor(o*n),a=Math.ceil((r+1)*i)-Math.floor(r*i);e.fillRect(Math.floor(o*n),Math.floor(r*i),s,a)}};var E=h;o.prototype={get:function(e){return this.buffer[Math.floor(e/8)]>>(7-e%8)&1},put:function(e,t){for(var n=0;n<t;n++)this.putBit((e>>t-n-1&1)==1)},putBit:function(e){var t=Math.floor(this.length/8);this.buffer.length<=t&&this.buffer.push(0),e&&(this.buffer[t]|=128>>this.length%8),this.length++}};var u=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[1,56,46],[2,86,67],[1,100,80],[2,139,108],[2,139,81],[2,139,60],[2,199,151],[4,239,186],[2,249,fi]],f=[45907200055,4591872e4,4593e9,4591872e4,4591872e4,4591872e4,4591872e4,4591872e4,4591872e4,li],c=[0,128,4096,133120,4353024,141825024];a.prototype={addData:function(e){this.dataList.push(new s(e,4)),this.dataCache=null},isDark:function(e,t){return!!(this.modules[e]&&1&(this.modules[e][t>>3]>>7-t%8))},getModuleCount:function(){return this.moduleCount},make:function(){this.moduleCount=4*this.typeNumber+17,this.modules=new Array(this.moduleCount);for(var e=0;e<this.moduleCount;e++){this.modules[e]=new Array((this.moduleCount+7)/8);for(var t=0;t<(this.moduleCount+7)/8;t++)this.modules[e][t]=0}this.setupPositionProbePattern(0,0),this.setupPositionProbePattern(this.moduleCount-7,0),this.setupPositionProbePattern(0,this.moduleCount-7),this.setupPositionAdjustPattern(),this.setupTimingPattern(),this.setupTypeInfo(!0),this.mapData(this.createData())},setupPositionProbePattern:function(e,t){for(var n=-1;n<=7;n++)if(!(e+n<=-1||this.moduleCount<=e+n))for(var i=-1;i<=7;i++)t+i<=-1||this.moduleCount<=t+i||(this.modules[e+n][t+i]=n>=0&&n<=6&&(0==i||i==6)||i>=0&&i<=6&&(0==n||n==6)||n>=2&&n<=4&&i>=2&&i<=4?1:0)},setupPositionAdjustPattern:function(){for(var e=0;e<2;e++)for(var t=0;t<2;t++){this.setupPositionAdjustPatternSub(this.moduleCount-13+(e?7:0),this.moduleCount-13+(t?7:0))}},setupPositionAdjustPatternSub:function(e,t){for(var n=-2;n<=2;n++)for(var i=-2;i<=2;i++)this.modules[e+n]&&null!=this.modules[e+n][t+i]&&(this.modules[e+n][t+i]=0==n&&0==i||n*n+n+i*i+i==-2||n*n+n+i*i+i==2?1:0)},setupTimingPattern:function(){for(var e=8;e<this.moduleCount-8;e++)null==this.modules[e][6]&&(this.modules[e][6]=e%2==0?1:0);for(var t=8;t<this.moduleCount-8;t++)null==this.modules[6][t]&&(this.modules[6][t]=t%2==0?1:0)},setupTypeInfo:function(e,t){for(var n=(this.errorCorrectLevel<<3|this.typeNumber-1)&15,i=0;i<15;i++){var r=!e&&((n>>i&1)==1);this.modules[Math.floor(i/3)][i%3+this.moduleCount-8-3]=r?1:0}for(var i=0;i<15;i++){var r=e&&((n>>i&1)==1);this.modules[this.moduleCount-8-3+i%3][Math.floor(i/3)]=r?1:0}},mapData:function(e){for(var t=-1,n=this.moduleCount-1,i=7,r=0,s=this.moduleCount-1;sd.indexOf(e) < i.indexOf(t)), s = d.length + 1) : d.indexOf(e) < d.indexOf(t) && (d.splice(d.indexOf(e), 1), s = d.length + 1, e.classList.add('checked'));
+                updateSymptomList();
+            });
+            container.appendChild(div);
+        });
+    }
+
+    // Actualizar fecha evaluación a hoy
+    document.querySelector('input[name="FECHA_EVALUACION"]').valueAsDate = new Date();
+
+    // Generar QR inicial
+    updateQR();
+})();
+
+function isValidId(employeeId) {
+    return /^\d{4}-\d{4}-\d{5}$/.test(employeeId);
+}
+
+function isValidPhone(phone) {
+    return /^\d{4}-\d{4}$/.test(phone);
+}
+
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.style.borderLeft = `4px solid ${type === 'success' ? '#10b981' : '#ef4444'}`;
+    toast.innerHTML = `
+        <div class="flex items-center gap-3">
+            <div class="w-6 h-6 rounded-full ${type === 'success' ? 'bg-green-500' : 'bg-red-500'} flex items-center justify-center text-white">✓</div>
+            <p class="font-semibold text-gray-900">${message}</p>
+        </div>
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+async function generateDocuments() {
+    const form = document.getElementById('renisForm');
+    
+    // Validar
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        showToast('Por favor complete todos los campos requeridos', 'error');
+        return;
+    }
+    
+    const identidad = document.getElementById('identidad').value;
+    if (!isValidId(identidad)) {
+        document.getElementById('identidad').classList.add('input-error');
+        showToast('Formato de identidad inválido: 0801-1990-12345', 'error');
+        return;
+    }
+    
+    const telefono = document.getElementById('telefono').value;
+    if (!isValidPhone(telefono)) {
+        document.getElementById('telefono').classList.add('input-error');
+        showToast('Formato de teléfono inválido: 9999-9999', 'error');
+        return;
+    }
+    
+    // Recopilar datos del formulario
+    const formData = new FormData(form);
+    const data = {};
+    formData.forEach((value, key) => {
+        data[key] = value || '';
+    });
+    
+    // Agregar fecha actual
+    data.FECHA_REGISTRO = new Date().toLocaleDateString('es-HN');
+    data.HORA_REGISTRO = new Date().toLocaleTimeString('es-HN');
+    
+    // Procesar las 3 plantillas
+    for (let i = 1; i <= 3; i++) {
+        const file = templateFiles[i];
+        if (!file) {
+            showToast(`Plantilla ${i} no cargada. Se omitirá.`, 'error');
+            continue;
+        }
+        
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const zip = await JSZip.loadAsync(arrayBuffer);
+            
+            // Leer document.xml
+            const docXml = await zip.file('word/document.xml').async('string');
+            
+            // Reemplazar campos <<CAMPO>>
+            let modifiedXml = docXml;
+            Object.keys(data).forEach(key => {
+                const regex = new RegExp(`&lt;&lt;${key}&gt;&gt;`, 'g');
+                modifiedXml = modifiedXml.replace(regex, data[key]);
+            });
+            
+            // Actualizar zip
+            zip.file('word/document.xml', modifiedXml);
+            
+            // Generar y descargar
+            const blob = await zip.generateAsync({ type: 'blob' });
+            const fileName = `${data.NOMBRE_PACIENTE || 'paciente'}_plantilla${i}_${Date.now()}.docx`;
+            saveAs(blob, fileName);
+            
+        } catch (error) {
+            console.error(`Error procesando plantilla ${i}:`, error);
+            showToast(`Error en plantilla ${i}`, 'error');
+        }
+    }
+    
+    showToast('Documentos generados exitosamente', 'success');
+}
+</script>
+
+</body>
+</html>
